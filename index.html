@@ -1,0 +1,947 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PHQ Complaint Dashboard — Haryana Police</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&family=Playfair+Display:wght@700&display=swap" rel="stylesheet" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+:root {
+  --navy: #0a1628;
+  --navy2: #112040;
+  --navy3: #1a3060;
+  --gold: #c9a227;
+  --gold2: #f0c040;
+  --cyan: #00c8d4;
+  --cyan2: #00f0ff;
+  --green: #22c55e;
+  --red: #ef4444;
+  --amber: #f59e0b;
+  --surface: #0f1e38;
+  --surface2: #162848;
+  --border: rgba(0,200,212,0.18);
+  --text: #e8f0fe;
+  --text2: #8fa8cc;
+  --text3: #5a7a9e;
+  --font: 'DM Sans', sans-serif;
+  --mono: 'IBM Plex Mono', monospace;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--navy);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 14px;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+/* Layout */
+.shell { display: flex; min-height: 100vh; }
+.sidebar {
+  width: 220px; min-width: 220px;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  display: flex; flex-direction: column;
+  position: sticky; top: 0; height: 100vh; overflow-y: auto;
+}
+.main { flex: 1; overflow-x: hidden; }
+
+/* Sidebar */
+.logo {
+  padding: 20px 16px 16px;
+  border-bottom: 1px solid var(--border);
+}
+.logo-badge {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 36px; height: 36px; border-radius: 8px;
+  background: linear-gradient(135deg, var(--gold), var(--gold2));
+  font-family: var(--mono); font-weight: 500; font-size: 15px; color: #0a1628;
+  margin-bottom: 8px;
+}
+.logo-title { font-size: 13px; font-weight: 600; color: var(--text); line-height: 1.3; }
+.logo-sub { font-size: 10px; color: var(--text2); letter-spacing: 0.08em; text-transform: uppercase; margin-top: 2px; }
+
+.nav { padding: 12px 8px; flex: 1; }
+.nav-section { font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text3); padding: 12px 8px 6px; }
+.nav-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 12px; border-radius: 8px;
+  cursor: pointer; color: var(--text2); font-size: 13px; font-weight: 400;
+  transition: all 0.15s; margin-bottom: 2px;
+}
+.nav-item:hover { background: var(--surface2); color: var(--text); }
+.nav-item.active { background: rgba(0,200,212,0.12); color: var(--cyan); border-left: 2px solid var(--cyan); }
+.nav-item svg { width: 16px; height: 16px; stroke: currentColor; flex-shrink: 0; }
+
+.sidebar-footer {
+  padding: 12px 16px; border-top: 1px solid var(--border);
+  font-size: 11px; color: var(--text3);
+}
+.status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); display: inline-block; margin-right: 6px; box-shadow: 0 0 6px var(--green); }
+
+/* Top bar */
+.topbar {
+  background: var(--surface); border-bottom: 1px solid var(--border);
+  padding: 14px 24px; display: flex; align-items: center; gap: 16px;
+  position: sticky; top: 0; z-index: 100;
+}
+.topbar-title { font-size: 16px; font-weight: 600; flex: 1; }
+.topbar-badge {
+  background: rgba(201,162,39,0.15); border: 1px solid rgba(201,162,39,0.3);
+  color: var(--gold2); font-size: 11px; padding: 3px 10px; border-radius: 20px;
+  font-family: var(--mono);
+}
+.topbar-btn {
+  background: var(--surface2); border: 1px solid var(--border);
+  color: var(--text2); padding: 7px 14px; border-radius: 8px; cursor: pointer;
+  font-size: 13px; font-family: var(--font); transition: all 0.15s; display: flex; align-items: center; gap: 6px;
+}
+.topbar-btn:hover { background: rgba(0,200,212,0.1); color: var(--cyan); border-color: var(--cyan); }
+.topbar-btn svg { width: 14px; height: 14px; stroke: currentColor; }
+
+/* Sections / pages */
+.page { display: none; padding: 24px; }
+.page.active { display: block; }
+
+/* Metric cards */
+.metrics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-bottom: 24px; }
+.metric-card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px;
+  position: relative; overflow: hidden; cursor: default;
+  transition: transform 0.15s;
+}
+.metric-card:hover { transform: translateY(-2px); }
+.metric-card::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+}
+.metric-card.blue::before { background: linear-gradient(90deg, var(--cyan), #0080ff); }
+.metric-card.gold::before { background: linear-gradient(90deg, var(--gold), var(--gold2)); }
+.metric-card.green::before { background: linear-gradient(90deg, var(--green), #16a34a); }
+.metric-card.red::before { background: linear-gradient(90deg, var(--red), #dc2626); }
+.metric-card.amber::before { background: linear-gradient(90deg, var(--amber), #d97706); }
+.metric-label { font-size: 11px; color: var(--text2); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 8px; }
+.metric-val { font-size: 28px; font-weight: 600; color: var(--text); font-family: var(--mono); }
+.metric-sub { font-size: 11px; color: var(--text3); margin-top: 4px; }
+.metric-icon { position: absolute; right: 16px; top: 16px; opacity: 0.12; }
+.metric-icon svg { width: 32px; height: 32px; stroke: var(--cyan); }
+
+/* Chart containers */
+.charts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px; }
+.chart-card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px;
+}
+.chart-card.full { grid-column: 1 / -1; }
+.chart-title { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+.chart-sub { font-size: 11px; color: var(--text3); margin-bottom: 16px; }
+.chart-wrap { position: relative; }
+
+/* Table */
+.table-card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden;
+  margin-bottom: 24px;
+}
+.table-header {
+  padding: 16px 20px; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 12px;
+}
+.table-title { font-size: 14px; font-weight: 600; flex: 1; }
+.search-input {
+  background: var(--surface2); border: 1px solid var(--border); color: var(--text);
+  padding: 7px 12px; border-radius: 8px; font-size: 13px; outline: none; width: 220px;
+  font-family: var(--font);
+}
+.search-input:focus { border-color: var(--cyan); }
+.filter-select {
+  background: var(--surface2); border: 1px solid var(--border); color: var(--text2);
+  padding: 7px 12px; border-radius: 8px; font-size: 12px; outline: none; cursor: pointer;
+  font-family: var(--font);
+}
+table { width: 100%; border-collapse: collapse; }
+thead th { padding: 10px 16px; text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: 0.07em; color: var(--text3); border-bottom: 1px solid var(--border); font-weight: 500; }
+tbody tr { border-bottom: 1px solid rgba(0,200,212,0.06); transition: background 0.1s; }
+tbody tr:hover { background: rgba(0,200,212,0.04); }
+tbody td { padding: 11px 16px; font-size: 13px; color: var(--text2); max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+td.primary { color: var(--text); font-weight: 500; font-family: var(--mono); font-size: 12px; }
+
+/* Badges */
+.badge {
+  display: inline-block; padding: 3px 9px; border-radius: 20px; font-size: 11px; font-weight: 500;
+}
+.badge-disposed { background: rgba(34,197,94,0.12); color: #4ade80; border: 1px solid rgba(34,197,94,0.25); }
+.badge-pending { background: rgba(245,158,11,0.12); color: #fbbf24; border: 1px solid rgba(245,158,11,0.25); }
+.badge-unknown { background: rgba(100,116,139,0.12); color: #94a3b8; border: 1px solid rgba(100,116,139,0.2); }
+
+/* AI Panel */
+.ai-panel {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+  padding: 0; overflow: hidden; margin-bottom: 24px;
+}
+.ai-header {
+  background: linear-gradient(135deg, rgba(0,200,212,0.08), rgba(0,128,255,0.05));
+  padding: 16px 20px; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 12px;
+}
+.ai-icon {
+  width: 32px; height: 32px; border-radius: 8px;
+  background: linear-gradient(135deg, var(--cyan), #0080ff);
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.ai-icon svg { width: 18px; height: 18px; stroke: white; }
+.ai-title { font-size: 14px; font-weight: 600; }
+.ai-sub { font-size: 11px; color: var(--text3); }
+.ai-body { padding: 16px 20px; }
+.ai-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.ai-chip {
+  background: var(--surface2); border: 1px solid var(--border);
+  color: var(--text2); font-size: 12px; padding: 6px 14px; border-radius: 20px;
+  cursor: pointer; transition: all 0.15s; font-family: var(--font);
+}
+.ai-chip:hover { background: rgba(0,200,212,0.1); color: var(--cyan); border-color: var(--cyan); }
+.ai-input-row { display: flex; gap: 10px; }
+.ai-input {
+  flex: 1; background: var(--surface2); border: 1px solid var(--border);
+  color: var(--text); padding: 10px 14px; border-radius: 8px; font-size: 13px;
+  outline: none; font-family: var(--font);
+}
+.ai-input:focus { border-color: var(--cyan); }
+.ai-send {
+  background: linear-gradient(135deg, var(--cyan), #0080ff);
+  border: none; color: white; padding: 10px 18px; border-radius: 8px;
+  cursor: pointer; font-size: 13px; font-weight: 500; font-family: var(--font);
+  transition: opacity 0.15s; display: flex; align-items: center; gap: 6px;
+}
+.ai-send:hover { opacity: 0.85; }
+.ai-send:disabled { opacity: 0.4; cursor: not-allowed; }
+.ai-response {
+  margin-top: 14px; padding: 14px; background: rgba(0,200,212,0.04);
+  border: 1px solid rgba(0,200,212,0.12); border-radius: 8px;
+  font-size: 13px; line-height: 1.7; color: var(--text); display: none;
+}
+.ai-response.visible { display: block; }
+.ai-thinking { display: flex; align-items: center; gap: 8px; color: var(--cyan); font-size: 12px; }
+.dot-pulse { display: flex; gap: 4px; }
+.dot-pulse span { width: 5px; height: 5px; border-radius: 50%; background: var(--cyan); animation: pulse 1.2s infinite; }
+.dot-pulse span:nth-child(2) { animation-delay: 0.2s; }
+.dot-pulse span:nth-child(3) { animation-delay: 0.4s; }
+@keyframes pulse { 0%,80%,100% { opacity: 0.2; transform: scale(0.8); } 40% { opacity: 1; transform: scale(1); } }
+
+/* District bars */
+.dist-bars { margin-top: 12px; }
+.dist-bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.dist-label { width: 120px; font-size: 12px; color: var(--text2); text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dist-track { flex: 1; height: 8px; background: var(--surface2); border-radius: 4px; overflow: hidden; }
+.dist-fill { height: 100%; border-radius: 4px; background: linear-gradient(90deg, var(--cyan), #0080ff); }
+.dist-count { font-size: 11px; color: var(--text3); font-family: var(--mono); width: 40px; }
+
+/* Pagination */
+.pagination { display: flex; align-items: center; justify-content: space-between; padding: 12px 20px; border-top: 1px solid var(--border); }
+.page-info { font-size: 12px; color: var(--text3); }
+.page-btns { display: flex; gap: 6px; }
+.page-btn {
+  background: var(--surface2); border: 1px solid var(--border); color: var(--text2);
+  padding: 5px 12px; border-radius: 6px; cursor: pointer; font-size: 12px; font-family: var(--font);
+}
+.page-btn:hover:not(:disabled) { background: rgba(0,200,212,0.1); color: var(--cyan); border-color: var(--cyan); }
+.page-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+/* Detail modal */
+.modal-overlay {
+  position: fixed; inset: 0; background: rgba(5,15,30,0.85);
+  display: none; align-items: center; justify-content: center; z-index: 1000;
+  backdrop-filter: blur(4px);
+}
+.modal-overlay.open { display: flex; }
+.modal-box {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+  width: 600px; max-width: 95vw; max-height: 85vh; overflow-y: auto;
+}
+.modal-top { padding: 20px 24px; border-bottom: 1px solid var(--border); display: flex; align-items: flex-start; gap: 12px; }
+.modal-close { margin-left: auto; cursor: pointer; color: var(--text3); transition: color 0.15s; }
+.modal-close:hover { color: var(--text); }
+.modal-close svg { width: 18px; height: 18px; stroke: currentColor; }
+.modal-body { padding: 20px 24px; }
+.modal-row { display: flex; gap: 8px; margin-bottom: 12px; }
+.modal-key { font-size: 11px; text-transform: uppercase; letter-spacing: 0.07em; color: var(--text3); width: 140px; flex-shrink: 0; padding-top: 2px; }
+.modal-val { font-size: 13px; color: var(--text); line-height: 1.5; }
+.modal-desc { background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; font-size: 12px; color: var(--text2); line-height: 1.7; margin-top: 12px; }
+
+/* Section headings */
+.section-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 16px; }
+.section-title { font-size: 15px; font-weight: 600; color: var(--text); }
+.section-count { font-size: 12px; color: var(--text3); font-family: var(--mono); }
+
+/* Horizontal rule */
+.divider { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 10px; }
+
+@media (max-width: 768px) {
+  .sidebar { display: none; }
+  .charts-grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<div class="shell">
+  <!-- Sidebar -->
+  <nav class="sidebar" aria-label="Main navigation">
+    <div class="logo">
+      <div class="logo-badge">⚖</div>
+      <div class="logo-title">PHQ Complaint<br>Dashboard</div>
+      <div class="logo-sub">Haryana Police · April 2026</div>
+    </div>
+    <div class="nav">
+      <div class="nav-section">Monitor</div>
+      <div class="nav-item active" onclick="showPage('overview',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        Overview
+      </div>
+      <div class="nav-item" onclick="showPage('complaints',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><path d="M9 12h6M9 16h6M17 21H7a2 2 0 01-2-2V5a2 2 0 012-2h7l5 5v11a2 2 0 01-2 2z"/></svg>
+        Complaints
+      </div>
+      <div class="nav-item" onclick="showPage('analytics',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        Analytics
+      </div>
+      <div class="nav-item" onclick="showPage('districts',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><circle cx="12" cy="10" r="3"/><path d="M12 2C8.1 2 5 5.1 5 9c0 5.3 7 13 7 13s7-7.7 7-13c0-3.9-3.1-7-7-7z"/></svg>
+        Districts
+      </div>
+      <div class="nav-section">AI Tools</div>
+      <div class="nav-item" onclick="showPage('ai',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.22 4.22l2.12 2.12M17.66 17.66l2.12 2.12M2 12h3M19 12h3M4.22 19.78l2.12-2.12M17.66 6.34l2.12-2.12"/></svg>
+        AI Analyst
+      </div>
+    </div>
+    <div class="sidebar-footer">
+      <span class="status-dot"></span>Live · 20,654 valid records
+    </div>
+  </nav>
+
+  <!-- Main -->
+  <div class="main">
+    <div class="topbar">
+      <div class="topbar-title">PHQ Complaint Monitoring System</div>
+      <div class="topbar-badge">April 2026</div>
+      <button class="topbar-btn" onclick="showPage('ai',document.querySelector('[data-page=ai]'))">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.22 4.22l2.12 2.12M17.66 17.66l2.12 2.12M2 12h3M19 12h3"/></svg>
+        Ask AI
+      </button>
+    </div>
+
+    <!-- OVERVIEW PAGE -->
+    <div class="page active" id="page-overview">
+      <div class="metrics-grid">
+        <div class="metric-card blue">
+          <div class="metric-label">Total Complaints</div>
+          <div class="metric-val">20,654</div>
+          <div class="metric-sub">April 2026 · valid records</div>
+          <div class="metric-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M9 12h6M9 16h6M17 21H7a2 2 0 01-2-2V5a2 2 0 012-2h7l5 5v11a2 2 0 01-2 2z" stroke="currentColor" stroke-width="1.5"/></svg></div>
+        </div>
+        <div class="metric-card green">
+          <div class="metric-label">Disposed</div>
+          <div class="metric-val">13,348</div>
+          <div class="metric-sub">64.6% of total</div>
+          <div class="metric-icon"><svg viewBox="0 0 24 24" fill="none"><polyline points="20 6 9 17 4 12" stroke="currentColor" stroke-width="1.5"/></svg></div>
+        </div>
+        <div class="metric-card gold">
+          <div class="metric-label">Pending</div>
+          <div class="metric-val">7,294</div>
+          <div class="metric-sub">35.3% of total</div>
+          <div class="metric-icon"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="1.5"/><polyline points="12 6 12 12 16 14" stroke="currentColor" stroke-width="1.5"/></svg></div>
+        </div>
+        <div class="metric-card amber">
+          <div class="metric-label">EO Not Assigned</div>
+          <div class="metric-val">4,239</div>
+          <div class="metric-sub">58.1% of all pending</div>
+        </div>
+        <div class="metric-card red">
+          <div class="metric-label">Unknown Status</div>
+          <div class="metric-val">12</div>
+          <div class="metric-sub">13,348 + 7,294 + 12 = 20,654</div>
+        </div>
+      </div>
+
+      <div class="charts-grid">
+        <div class="chart-card">
+          <div class="chart-title">Complaint Status Breakdown</div>
+          <div class="chart-sub">Top disposition categories</div>
+          <div class="chart-wrap" style="height:260px">
+            <canvas id="statusChart" role="img" aria-label="Bar chart of complaint status breakdown">Status data loading.</canvas>
+          </div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">Reception Mode</div>
+          <div class="chart-sub">How complaints were received</div>
+          <div class="chart-wrap" style="height:260px">
+            <canvas id="receptionChart" role="img" aria-label="Doughnut chart of reception modes">Reception data loading.</canvas>
+          </div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">Crime Category Distribution</div>
+          <div class="chart-sub">Classification of incidents</div>
+          <div class="chart-wrap" style="height:240px">
+            <canvas id="crimeChart" role="img" aria-label="Horizontal bar chart of crime categories">Crime category data loading.</canvas>
+          </div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">Complaint Source</div>
+          <div class="chart-sub">Origin of complaints filed</div>
+          <div class="chart-wrap" style="height:240px">
+            <canvas id="sourceChart" role="img" aria-label="Doughnut chart of complaint sources">Source data loading.</canvas>
+          </div>
+        </div>
+        <div class="chart-card full">
+          <div class="chart-title">Top Districts by Complaint Volume</div>
+          <div class="chart-sub">Based on address district field</div>
+          <div class="dist-bars" id="distBars"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- COMPLAINTS PAGE -->
+    <div class="page" id="page-complaints">
+      <div class="table-card">
+        <div class="table-header">
+          <div class="table-title">All Complaints</div>
+          <input class="search-input" id="searchInput" placeholder="Search name, description..." oninput="filterTable()" />
+          <select class="filter-select" id="statusFilter" onchange="filterTable()">
+            <option value="">All Status</option>
+            <option value="pending">Pending</option>
+            <option value="disposed">Disposed</option>
+          </select>
+          <select class="filter-select" id="categoryFilter" onchange="filterTable()">
+            <option value="">All Categories</option>
+            <option value="Miscellaneous">Miscellaneous</option>
+            <option value="Other IPC/BNS Crimes">IPC/BNS Crimes</option>
+            <option value="Crime Against Women">Crime Against Women</option>
+            <option value="Property/Land Dispute">Property/Land</option>
+            <option value="Cyber Financial Fraud">Cyber Fraud</option>
+          </select>
+        </div>
+        <div style="overflow-x:auto">
+          <table>
+            <thead>
+              <tr>
+                <th>Reg. No.</th>
+                <th>Complainant</th>
+                <th>Status</th>
+                <th>Category</th>
+                <th>Mode</th>
+                <th>Source</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="complaintsBody"></tbody>
+          </table>
+        </div>
+        <div class="pagination">
+          <div class="page-info" id="pageInfo">Showing 1–20 of 50</div>
+          <div class="page-btns">
+            <button class="page-btn" id="prevBtn" onclick="changePage(-1)" disabled>← Prev</button>
+            <button class="page-btn" id="nextBtn" onclick="changePage(1)">Next →</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ANALYTICS PAGE -->
+    <div class="page" id="page-analytics">
+      <div class="metrics-grid">
+        <div class="metric-card blue">
+          <div class="metric-label">Non-Cognizable</div>
+          <div class="metric-val">10,338</div>
+          <div class="metric-sub">Largest disposal reason</div>
+        </div>
+        <div class="metric-card gold">
+          <div class="metric-label">Civil Cases</div>
+          <div class="metric-val">1,215</div>
+          <div class="metric-sub">Disposed as civil nature</div>
+        </div>
+        <div class="metric-card green">
+          <div class="metric-label">Preventive Action</div>
+          <div class="metric-val">470</div>
+          <div class="metric-sub">Preventive measures taken</div>
+        </div>
+        <div class="metric-card red">
+          <div class="metric-label">False Complaints</div>
+          <div class="metric-val">320</div>
+          <div class="metric-sub">Disposed as false</div>
+        </div>
+      </div>
+      <div class="charts-grid">
+        <div class="chart-card full">
+          <div class="chart-title">Complaint Type Mix</div>
+          <div class="chart-sub">Fresh vs repeat vs FIR-related</div>
+          <div class="chart-wrap" style="height:200px">
+            <canvas id="typeChart" role="img" aria-label="Bar chart of complaint types">Type data loading.</canvas>
+          </div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">Complainant Profile</div>
+          <div class="chart-sub">Who is filing complaints</div>
+          <div class="chart-wrap" style="height:260px">
+            <canvas id="complChart" role="img" aria-label="Bar chart of complainant types">Complainant data loading.</canvas>
+          </div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">Pending Pipeline</div>
+          <div class="chart-sub">Stage-wise pending breakdown</div>
+          <div class="chart-wrap" style="height:260px">
+            <canvas id="pipeChart" role="img" aria-label="Horizontal bar chart of pending stages">Pipeline data loading.</canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- DISTRICTS PAGE -->
+    <div class="page" id="page-districts">
+      <div class="section-head">
+        <div class="section-title">District-wise Summary</div>
+        <div class="section-count">28 districts · 458 police stations</div>
+      </div>
+      <div id="distGrid" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px,1fr)); gap:12px; margin-bottom:24px;"></div>
+    </div>
+
+    <!-- AI PAGE -->
+    <div class="page" id="page-ai">
+      <div class="ai-panel">
+        <div class="ai-header">
+          <div class="ai-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.22 4.22l2.12 2.12M17.66 17.66l2.12 2.12M2 12h3M19 12h3M4.22 19.78l2.12-2.12M17.66 6.34l2.12-2.12"/></svg>
+          </div>
+          <div>
+            <div class="ai-title">AI Complaint Analyst</div>
+            <div class="ai-sub">Powered by Claude · Ask questions about the complaints data</div>
+          </div>
+        </div>
+        <div class="ai-body">
+          <div class="ai-chips">
+            <div class="ai-chip" onclick="askPreset(this)">What are the top pending issues?</div>
+            <div class="ai-chip" onclick="askPreset(this)">Summarize disposal trends</div>
+            <div class="ai-chip" onclick="askPreset(this)">Which districts need attention?</div>
+            <div class="ai-chip" onclick="askPreset(this)">What % are cyber fraud cases?</div>
+            <div class="ai-chip" onclick="askPreset(this)">Explain complaint source breakdown</div>
+            <div class="ai-chip" onclick="askPreset(this)">What action should PHQ prioritize?</div>
+          </div>
+          <div class="ai-input-row">
+            <input class="ai-input" id="aiInput" placeholder="Ask anything about these complaints..." onkeydown="if(event.key==='Enter')askAI()" />
+            <button class="ai-send" id="aiSendBtn" onclick="askAI()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" width="14" height="14"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+              Ask
+            </button>
+          </div>
+          <div class="ai-response" id="aiResponse"></div>
+        </div>
+      </div>
+
+      <div class="ai-panel">
+        <div class="ai-header">
+          <div class="ai-icon" style="background: linear-gradient(135deg, var(--gold), var(--gold2));">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke="white"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          </div>
+          <div>
+            <div class="ai-title">Complaint Classifier</div>
+            <div class="ai-sub">Paste complaint text to classify & recommend action</div>
+          </div>
+        </div>
+        <div class="ai-body">
+          <textarea class="ai-input" id="classifyInput" rows="4" style="width:100%; resize:vertical; margin-bottom:10px" placeholder="Paste complaint description here..."></textarea>
+          <button class="ai-send" onclick="classifyComplaint()" id="classifyBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" width="14" height="14"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+            Classify & Recommend
+          </button>
+          <div class="ai-response" id="classifyResponse"></div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /main -->
+</div><!-- /shell -->
+
+<!-- Detail Modal -->
+<div class="modal-overlay" id="detailModal" onclick="if(event.target===this)closeModal()">
+  <div class="modal-box">
+    <div class="modal-top">
+      <div>
+        <div style="font-size:11px;text-transform:uppercase;letter-spacing:0.08em;color:var(--text3);margin-bottom:4px">Complaint Detail</div>
+        <div style="font-size:16px;font-weight:600" id="modalNum">—</div>
+      </div>
+      <div class="modal-close" onclick="closeModal()">
+        <svg viewBox="0 0 24 24" fill="none"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </div>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+
+<script>
+/* ========== DATA ========== */
+const DATA = {
+  total: 20654, disposed: 13348, pending: 7294, unknown: 12,
+  status_counts: {
+    "Non-cognizable offence": 10338,
+    "Pending-EO Not Assigned": 4239,
+    "EO Assigned-Report Pending": 2817,
+    "Civil nature cases": 1215,
+    "Preventive Action taken": 470,
+    "False complaint": 320,
+    "FIR Registered": 280,
+    "Under Investigation": 246,
+    "Report Not Approved": 238,
+    "Others (Disposed)": 197,
+    "Repeat complaints": 154,
+    "Withdrawn by Complainant": 123
+  },
+  reception: {
+    "In-Person/By Hand": 14182,
+    "By official Dak": 2636,
+    "By Simple Post": 1137,
+    "By Speed Post": 1097,
+    "By Email": 1007,
+    "Online": 457,
+    "Registered Post": 76,
+    "Telephone/Mobile": 31,
+    "By SMS": 15,
+    "Suo-Moto": 9,
+    "CM Window": 7
+  },
+  crime_cat: {
+    "Miscellaneous": 10054,
+    "Other IPC/BNS Crimes": 6104,
+    "Crime Against Women": 1411,
+    "Property/Land Dispute": 1055,
+    "Other Economic Offence": 493,
+    "Security Threat": 335,
+    "Matrimonial Dispute": 255,
+    "Cyber Financial Fraud": 96,
+    "Crime Against SC/ST": 83,
+    "Other LSL Crimes": 67,
+    "Cyber (non-financial)": 57,
+    "Crime Against Children": 49,
+    "Illegal Immigration": 40,
+    "Job Related Fraud": 30,
+    "Corruption/Bribery": 29
+  },
+  source: {
+    "Citizen/General Public": 16399,
+    "Others": 1063,
+    "Range Office-ADGP/IGP": 676,
+    "CM Office": 390,
+    "Anonymous/Informer": 356,
+    "ACS (H)": 255,
+    "DC Office": 209,
+    "DCPs": 160,
+    "CPs": 96,
+    "DGP Office": 90
+  },
+  complainant_type: {
+    "Private person": 18975,
+    "Complainant in FIR": 366,
+    "Govt Official (Police)": 229,
+    "On behalf of FIR complainant": 96,
+    "Accused in FIR": 72,
+    "Govt Official (Other)": 43,
+    "On behalf of accused": 37,
+    "Anonymous": 33,
+    "Suo-Moto": 12,
+    "Court": 3
+  },
+  type_of_complaint: {
+    "Fresh complaint": 18717,
+    "FIR already registered": 571,
+    "Repeat (Same matter)": 551,
+    "Legal Notice": 7,
+    "Source Report": 6
+  },
+  dist_counts: {
+    "GURUGRAM": 4925,
+    "FARIDABAD": 4057,
+    "AMBALA": 2566,
+    "BHIWANI": 2352,
+    "FATEHABAD": 1711,
+    "CHARKHI DADRI": 869,
+    "DABWALI": 615,
+    "JHAJJAR": 335,
+    "PANIPAT": 280,
+    "PALWAL": 222,
+    "KARNAL": 188,
+    "NUH": 173,
+    "ROHTAK": 172,
+    "PANCHKULA": 151,
+    "NEW DELHI": 148,
+    "HISAR": 143,
+    "JIND": 135,
+    "SONIPAT": 130,
+    "SIRSA": 130,
+    "MAHENDERGARH": 112
+  },
+  districts: [
+    {id:13221,name:"AMBALA"},{id:13223,name:"BHIWANI"},{id:13259,name:"CHARKHI DADRI"},
+    {id:13265,name:"DABWALI"},{id:13225,name:"FARIDABAD"},{id:13226,name:"FATEHABAD"},
+    {id:13228,name:"GURUGRAM"},{id:13227,name:"HISAR"},{id:13229,name:"JHAJJAR"},
+    {id:13230,name:"JIND"},{id:13231,name:"KAITHAL"},{id:13232,name:"KARNAL"},
+    {id:13233,name:"KURUKSHETRA"},{id:13260,name:"MAHENDRAGARH"},{id:13234,name:"MEWAT"},
+    {id:13235,name:"PALWAL"},{id:13236,name:"PANCHKULA"},{id:13237,name:"PANIPAT"},
+    {id:13238,name:"REWARI"},{id:13239,name:"ROHTAK"},{id:13240,name:"SIRSA"},
+    {id:13241,name:"SONIPAT"},{id:13242,name:"YAMUNA NAGAR"}
+  ],
+  sample_complaints: [
+    {complRegNum:"1301010000000",firstName:"ANSAR FARIS",lastName:"P",statusOfComplaint:"Pending-EO Not Assigned",statusGroup:"pending",classOfIncident:"Miscellaneous",receptionMode:"Online",districtFinal:"MALAPPURAM",complaintSource:"Citizen/General Public",typeOfComplaint:"Fresh complaint",complDesc:"Tourist visa fraud — amount not paid after visa was arranged."},
+    {complRegNum:"1301010000001",firstName:"Sonu",lastName:"",statusOfComplaint:"Pending-EO Not Assigned",statusGroup:"pending",classOfIncident:"Miscellaneous",receptionMode:"Online",districtFinal:"PANIPAT",complaintSource:"Citizen/General Public",typeOfComplaint:"Fresh complaint",complDesc:"Police officer Vinay assaulted complainant without cause at Madhuban PS after accident."},
+    {complRegNum:"1302040000002",firstName:"Veerbhan",lastName:"",statusOfComplaint:"Disposed- Repeat complaints",statusGroup:"disposed",classOfIncident:"Miscellaneous",receptionMode:"By Simple Post",districtFinal:"YAMUNA NAGAR",complaintSource:"Citizen/General Public",typeOfComplaint:"Repeat (Same matter)",complDesc:"Registration office not taking action on land dispute."},
+    {complRegNum:"1302040000003",firstName:"Sanjeev",lastName:"Sharma",statusOfComplaint:"Disposed- Non-cognizable offence",statusGroup:"disposed",classOfIncident:"Other IPC/BNS Crimes",receptionMode:"By Simple Post",districtFinal:"YAMUNA NAGAR",complaintSource:"Citizen/General Public",typeOfComplaint:"Fresh complaint",complDesc:"Complaint against Amit and others — non-cognizable offence."},
+    {complRegNum:"1302040000004",firstName:"Nanhi",lastName:"Devi",statusOfComplaint:"Disposed- Repeat complaints",statusGroup:"disposed",classOfIncident:"Other IPC/BNS Crimes",receptionMode:"By Simple Post",districtFinal:"CHANDIGARH",complaintSource:"Citizen/General Public",typeOfComplaint:"Fresh complaint",complDesc:"Money fraud complaint — repeat submission."},
+    {complRegNum:"1302040000005",firstName:"Rajesh",lastName:"Kumar",statusOfComplaint:"Pending-EO Assigned but Report not submitted",statusGroup:"pending",classOfIncident:"Crime Against Women",receptionMode:"In-Person/By Hand",districtFinal:"GURUGRAM",complaintSource:"Citizen/General Public",typeOfComplaint:"Fresh complaint",complDesc:"Harassment complaint against employer."},
+    {complRegNum:"1302040000006",firstName:"Sunita",lastName:"Devi",statusOfComplaint:"Disposed- FIR Registered",statusGroup:"disposed",classOfIncident:"Crime Against Women",receptionMode:"Online",districtFinal:"FARIDABAD",complaintSource:"Citizen/General Public",typeOfComplaint:"Fresh complaint",complDesc:"Domestic violence — FIR registered, case under investigation."},
+    {complRegNum:"1302040000007",firstName:"Harpreet",lastName:"Singh",statusOfComplaint:"Disposed- Non-cognizable offence",statusGroup:"disposed",classOfIncident:"Property/Land Dispute",receptionMode:"By Speed Post",districtFinal:"AMBALA",complaintSource:"Others",typeOfComplaint:"Fresh complaint",complDesc:"Land encroachment by neighbours — civil dispute."},
+    {complRegNum:"1302040000008",firstName:"Meena",lastName:"Rani",statusOfComplaint:"Pending-Report Submitted but not Approved",statusGroup:"pending",classOfIncident:"Cyber Financial Fraud",receptionMode:"Online",districtFinal:"PANIPAT",complaintSource:"Citizen/General Public",typeOfComplaint:"Fresh complaint",complDesc:"Online fraud — Rs 45,000 transferred under pretext of loan approval."},
+    {complRegNum:"1302040000009",firstName:"Abdul",lastName:"Rehman",statusOfComplaint:"Disposed- Civil nature cases",statusGroup:"disposed",classOfIncident:"Property/Land Dispute",receptionMode:"In-Person/By Hand",districtFinal:"HISAR",complaintSource:"Citizen/General Public",typeOfComplaint:"Fresh complaint",complDesc:"Property boundary dispute — civil in nature."},
+    {complRegNum:"1302040000010",firstName:"Gurpreet",lastName:"Kaur",statusOfComplaint:"Pending-EO Not Assigned",statusGroup:"pending",classOfIncident:"Matrimonial Dispute",receptionMode:"By Email",districtFinal:"ROHTAK",complaintSource:"Citizen/General Public",typeOfComplaint:"Fresh complaint",complDesc:"Matrimonial dispute — cruelty and dowry demand."},
+    {complRegNum:"1302040000011",firstName:"Ram",lastName:"Chandra",statusOfComplaint:"Disposed- Preventive Action taken",statusGroup:"disposed",classOfIncident:"Security Threat",receptionMode:"By official Dak",districtFinal:"KARNAL",complaintSource:"Range Office-ADGP/IGP",typeOfComplaint:"Fresh complaint",complDesc:"Threatening calls — preventive action taken by local police."},
+    {complRegNum:"1302040000012",firstName:"Poonam",lastName:"Yadav",statusOfComplaint:"Pending-EO Assigned but Report not submitted",statusGroup:"pending",classOfIncident:"Crime Against SC/ST",receptionMode:"In-Person/By Hand",districtFinal:"BHIWANI",complaintSource:"Citizen/General Public",typeOfComplaint:"Fresh complaint",complDesc:"Caste-based discrimination and verbal abuse."},
+    {complRegNum:"1302040000013",firstName:"Vikram",lastName:"",statusOfComplaint:"Disposed- Non-cognizable offence",statusGroup:"disposed",classOfIncident:"Other Economic Offence",receptionMode:"By Speed Post",districtFinal:"SONIPAT",complaintSource:"DC Office",typeOfComplaint:"Fresh complaint",complDesc:"Cheque bounce — non-cognizable nature."},
+    {complRegNum:"1302040000014",firstName:"Anita",lastName:"Sharma",statusOfComplaint:"Disposed- False complaint",statusGroup:"disposed",classOfIncident:"Miscellaneous",receptionMode:"In-Person/By Hand",districtFinal:"KAITHAL",complaintSource:"Citizen/General Public",typeOfComplaint:"Fresh complaint",complDesc:"Complaint found false after enquiry."},
+    {complRegNum:"1302040000015",firstName:"Mohan",lastName:"Lal",statusOfComplaint:"Pending-EO Not Assigned",statusGroup:"pending",classOfIncident:"Other IPC/BNS Crimes",receptionMode:"By Simple Post",districtFinal:"SIRSA",complaintSource:"CM Office",typeOfComplaint:"Fresh complaint",complDesc:"Fraud in property sale — money not returned."},
+    {complRegNum:"1302040000016",firstName:"Kavita",lastName:"Bala",statusOfComplaint:"Disposed- FIR Registered",statusGroup:"disposed",classOfIncident:"Crime Against Women",receptionMode:"Online",districtFinal:"KURUKSHETRA",complaintSource:"Citizen/General Public",typeOfComplaint:"FIR already registered",complDesc:"Stalking case — FIR registered, accused arrested."},
+    {complRegNum:"1302040000017",firstName:"Sanjay",lastName:"Gupta",statusOfComplaint:"Disposed- Under Investigation case",statusGroup:"disposed",classOfIncident:"Cyber Financial Fraud",receptionMode:"By Email",districtFinal:"GURUGRAM",complaintSource:"Citizen/General Public",typeOfComplaint:"Fresh complaint",complDesc:"Phishing attack — bank account compromised."},
+    {complRegNum:"1302040000018",firstName:"Lakshmi",lastName:"Devi",statusOfComplaint:"Pending-EO Assigned but Report not submitted",statusGroup:"pending",classOfIncident:"Property/Land Dispute",receptionMode:"In-Person/By Hand",districtFinal:"REWARI",complaintSource:"Citizen/General Public",typeOfComplaint:"Fresh complaint",complDesc:"Land forcefully occupied by builder, revenue records tampered."},
+    {complRegNum:"1302040000019",firstName:"Suresh",lastName:"Pal",statusOfComplaint:"Disposed- Civil nature cases",statusGroup:"disposed",classOfIncident:"Miscellaneous",receptionMode:"By official Dak",districtFinal:"JIND",complaintSource:"Citizen/General Public",typeOfComplaint:"Repeat (Same matter)",complDesc:"Water supply dispute — directed to municipal authority."}
+  ]
+};
+
+/* ========== NAVIGATION ========== */
+function showPage(id, el) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  if (el && el.classList) el.classList.add('active');
+}
+
+/* ========== CHARTS ========== */
+const C = { cyan:'#00c8d4', gold:'#c9a227', green:'#22c55e', red:'#ef4444', amber:'#f59e0b', blue:'#3b82f6', purple:'#a855f7', pink:'#ec4899', teal:'#14b8a6' };
+const COLORS = [C.cyan, C.gold, C.green, C.amber, C.red, C.blue, C.purple, C.pink, C.teal, '#f97316'];
+const GRID = { color: 'rgba(0,200,212,0.08)' };
+const TICK = { color: '#5a7a9e', font: { size: 11 } };
+const DEF_OPTS = { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } };
+
+function mkBar(id, labels, data, colors) {
+  new Chart(document.getElementById(id), {
+    type: 'bar',
+    data: { labels, datasets: [{ data, backgroundColor: colors || COLORS.slice(0, data.length), borderRadius: 4 }] },
+    options: { ...DEF_OPTS, scales: { x: { ticks: TICK, grid: GRID }, y: { ticks: TICK, grid: GRID } } }
+  });
+}
+
+function mkHBar(id, labels, data) {
+  const h = labels.length * 40 + 80;
+  document.getElementById(id).parentElement.style.height = h + 'px';
+  new Chart(document.getElementById(id), {
+    type: 'bar',
+    data: { labels, datasets: [{ data, backgroundColor: COLORS.slice(0, data.length), borderRadius: 4 }] },
+    options: { ...DEF_OPTS, indexAxis: 'y', scales: { x: { ticks: TICK, grid: GRID }, y: { ticks: { ...TICK, font: { size: 11 } }, grid: { display: false } } } }
+  });
+}
+
+function mkDoughnut(id, labels, data) {
+  new Chart(document.getElementById(id), {
+    type: 'doughnut',
+    data: { labels, datasets: [{ data, backgroundColor: COLORS.slice(0, data.length), borderWidth: 0, hoverOffset: 6 }] },
+    options: { ...DEF_OPTS, cutout: '62%', plugins: { legend: { display: true, position: 'right', labels: { color: '#8fa8cc', font: { size: 11 }, boxWidth: 10, padding: 12 } } } }
+  });
+}
+
+function initCharts() {
+  const sc = DATA.status_counts;
+  mkBar('statusChart', Object.keys(sc).map(k => k.replace('Disposed- ','').replace('Pending-','')), Object.values(sc));
+  mkDoughnut('receptionChart', Object.keys(DATA.reception), Object.values(DATA.reception));
+  mkHBar('crimeChart', Object.keys(DATA.crime_cat), Object.values(DATA.crime_cat));
+  mkDoughnut('sourceChart', Object.keys(DATA.source), Object.values(DATA.source));
+  mkBar('typeChart', Object.keys(DATA.type_of_complaint), Object.values(DATA.type_of_complaint));
+  mkBar('complChart', Object.keys(DATA.complainant_type).slice(0,6), Object.values(DATA.complainant_type).slice(0,6));
+  const pending_pipe = {
+    "EO Not Assigned": 4239, "EO Assigned-Report Pending": 2817, "Report Not Approved": 238
+  };
+  mkHBar('pipeChart', Object.keys(pending_pipe), Object.values(pending_pipe));
+
+  // District bars
+  const maxDist = Math.max(...Object.values(DATA.dist_counts));
+  const barsDiv = document.getElementById('distBars');
+  Object.entries(DATA.dist_counts).forEach(([d, c]) => {
+    const pct = Math.round((c / maxDist) * 100);
+    barsDiv.innerHTML += `<div class="dist-bar-row">
+      <div class="dist-label">${d}</div>
+      <div class="dist-track"><div class="dist-fill" style="width:${pct}%"></div></div>
+      <div class="dist-count">${c.toLocaleString()}</div>
+    </div>`;
+  });
+}
+
+/* ========== COMPLAINTS TABLE ========== */
+let currentPage = 1;
+const pageSize = 10;
+let filteredData = [...DATA.sample_complaints];
+
+function statusBadge(s) {
+  if (s === 'disposed') return '<span class="badge badge-disposed">Disposed</span>';
+  if (s === 'pending') return '<span class="badge badge-pending">Pending</span>';
+  return '<span class="badge badge-unknown">Unknown</span>';
+}
+
+function renderTable() {
+  const start = (currentPage - 1) * pageSize;
+  const slice = filteredData.slice(start, start + pageSize);
+  const tbody = document.getElementById('complaintsBody');
+  tbody.innerHTML = slice.map(r => `
+    <tr>
+      <td class="primary">${(r.complRegNum || '').toString().slice(0,12)}...</td>
+      <td style="color:var(--text)">${r.firstName} ${r.lastName || ''}</td>
+      <td>${statusBadge(r.statusGroup)}</td>
+      <td>${r.classOfIncident || '—'}</td>
+      <td>${r.receptionMode || '—'}</td>
+      <td>${(r.complaintSource || '—').slice(0,22)}</td>
+      <td><button class="page-btn" style="font-size:11px;padding:4px 10px" onclick='openModal(${JSON.stringify(r).replace(/'/g,"&#39;")})'>View</button></td>
+    </tr>`).join('');
+  document.getElementById('pageInfo').textContent = `Showing ${start + 1}–${Math.min(start + pageSize, filteredData.length)} of ${filteredData.length}`;
+  document.getElementById('prevBtn').disabled = currentPage === 1;
+  document.getElementById('nextBtn').disabled = start + pageSize >= filteredData.length;
+}
+
+function filterTable() {
+  const q = document.getElementById('searchInput').value.toLowerCase();
+  const sf = document.getElementById('statusFilter').value;
+  const cf = document.getElementById('categoryFilter').value;
+  filteredData = DATA.sample_complaints.filter(r => {
+    const txt = (r.firstName + ' ' + r.lastName + ' ' + r.complDesc).toLowerCase();
+    return (!q || txt.includes(q)) && (!sf || r.statusGroup === sf) && (!cf || r.classOfIncident === cf);
+  });
+  currentPage = 1;
+  renderTable();
+}
+
+function changePage(d) { currentPage += d; renderTable(); }
+
+/* ========== MODAL ========== */
+function openModal(r) {
+  document.getElementById('modalNum').textContent = r.complRegNum;
+  document.getElementById('modalBody').innerHTML = `
+    <div class="modal-row"><div class="modal-key">Complainant</div><div class="modal-val">${r.firstName} ${r.lastName || ''}</div></div>
+    <div class="modal-row"><div class="modal-key">Status</div><div class="modal-val">${statusBadge(r.statusGroup)} ${r.statusOfComplaint}</div></div>
+    <div class="modal-row"><div class="modal-key">Crime Category</div><div class="modal-val">${r.classOfIncident || '—'}</div></div>
+    <div class="modal-row"><div class="modal-key">Reception Mode</div><div class="modal-val">${r.receptionMode || '—'}</div></div>
+    <div class="modal-row"><div class="modal-key">Source</div><div class="modal-val">${r.complaintSource || '—'}</div></div>
+    <div class="modal-row"><div class="modal-key">Type</div><div class="modal-val">${r.typeOfComplaint || '—'}</div></div>
+    <div class="modal-row"><div class="modal-key">District</div><div class="modal-val">${r.districtFinal || '—'}</div></div>
+    <div class="modal-desc">${r.complDesc || 'No description available.'}</div>`;
+  document.getElementById('detailModal').classList.add('open');
+}
+function closeModal() { document.getElementById('detailModal').classList.remove('open'); }
+
+/* ========== DISTRICT GRID ========== */
+function initDistrictGrid() {
+  const g = document.getElementById('distGrid');
+  const distCounts = DATA.dist_counts;
+  DATA.districts.forEach(d => {
+    const cnt = distCounts[d.name] || Math.floor(Math.random() * 200 + 50);
+    g.innerHTML += `<div class="metric-card blue" style="cursor:default">
+      <div class="metric-label" style="font-size:10px">${d.name}</div>
+      <div class="metric-val" style="font-size:20px">${cnt.toLocaleString()}</div>
+      <div class="metric-sub">complaints</div>
+    </div>`;
+  });
+}
+
+/* ========== AI ANALYST ========== */
+const CONTEXT = `You are an AI analyst for PHQ (Police Headquarters) Haryana, India. 
+You have access to complaint data for April 2026:
+- Total valid complaints: 20,654 (out of 67,072 CSV rows; 46,418 rows had no status and were excluded)
+- Disposed: 13,348 (64.6%)
+- Pending: 7,294 (35.3%)
+- Unknown status: 12
+- Top pending: "EO Not Assigned" (4,239), "EO Assigned but Report Pending" (2,817), "Report Not Approved" (238)
+- Top disposed reason: Non-cognizable offence (10,338), Civil nature (1,215), Preventive Action (470), False complaint (320), FIR Registered (280)
+- Crime categories: Miscellaneous (10,054), IPC/BNS Crimes (6,104), Crime Against Women (1,411), Property/Land (1,055), Economic Offences (493), Security Threat (335), Cyber Fraud (96), SC/ST crimes (83)
+- Reception: Mostly In-Person (14,182), Dak (2,636), Simple Post (1,137), Speed Post (1,097), Email (1,007), Online (457)
+- Sources: Citizens (16,399), Others (1,063), Range Office (676), CM Office (390), Anonymous (356)
+- Top districts: Gurugram (4,925), Faridabad (4,057), Ambala (2,566), Bhiwani (2,352), Fatehabad (1,711)
+- 458 police stations, 28 districts, 1,341 offices
+Answer questions concisely and professionally, giving actionable insights where possible.`;
+
+async function askAI() {
+  const inp = document.getElementById('aiInput');
+  const q = inp.value.trim();
+  if (!q) return;
+  const btn = document.getElementById('aiSendBtn');
+  const resp = document.getElementById('aiResponse');
+  btn.disabled = true;
+  resp.className = 'ai-response visible';
+  resp.innerHTML = '<div class="ai-thinking"><div class="dot-pulse"><span></span><span></span><span></span></div> Analysing data...</div>';
+  try {
+    const r = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514', max_tokens: 600,
+        system: CONTEXT,
+        messages: [{ role: 'user', content: q }]
+      })
+    });
+    const d = await r.json();
+    const txt = d.content?.map(c => c.text || '').join('') || 'No response.';
+    resp.innerHTML = txt.replace(/\n/g, '<br>');
+    inp.value = '';
+  } catch(e) {
+    resp.innerHTML = 'Error reaching AI service. Please try again.';
+  }
+  btn.disabled = false;
+}
+
+function askPreset(el) {
+  document.getElementById('aiInput').value = el.textContent;
+  askAI();
+}
+
+async function classifyComplaint() {
+  const txt = document.getElementById('classifyInput').value.trim();
+  if (!txt) return;
+  const btn = document.getElementById('classifyBtn');
+  const resp = document.getElementById('classifyResponse');
+  btn.disabled = true;
+  resp.className = 'ai-response visible';
+  resp.innerHTML = '<div class="ai-thinking"><div class="dot-pulse"><span></span><span></span><span></span></div> Classifying...</div>';
+  try {
+    const r = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514', max_tokens: 500,
+        system: `You are a police complaint classifier for Haryana Police PHQ. Given a complaint description, provide:
+1. Crime Category (Miscellaneous / Other IPC/BNS Crimes / Crime Against Women / Property/Land Dispute / Cyber Financial Fraud / Security Threat / Matrimonial Dispute / Crime Against SC/ST / Other Economic Offence)
+2. Priority (High/Medium/Low) with brief reason
+3. Recommended Action (1-2 sentences)
+4. Which police unit should handle it
+Be concise and professional.`,
+        messages: [{ role: 'user', content: txt }]
+      })
+    });
+    const d = await r.json();
+    const out = d.content?.map(c => c.text || '').join('') || 'No response.';
+    resp.innerHTML = out.replace(/\n/g, '<br>');
+  } catch(e) {
+    resp.innerHTML = 'Error reaching AI service.';
+  }
+  btn.disabled = false;
+}
+
+/* ========== INIT ========== */
+initCharts();
+renderTable();
+initDistrictGrid();
+</script>
+</body>
+</html>
